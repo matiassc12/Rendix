@@ -10,16 +10,36 @@ export default function FuelModal({ vehicles = [], onClose, onSubmit }) {
     liters: '',
     total: ''
   });
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!form.vehicle_id || !form.liters || !form.total) return;
-    onSubmit(form);
-  };
+  const [error, setError] = useState('');
 
   const litersNum = Number(form.liters || 0);
   const totalNum = Number(form.total || 0);
+  const odometerNum = Number(form.odometer || 0);
   const estimatedPricePerLiter = (litersNum > 0 && totalNum > 0) ? Math.round(totalNum / litersNum) : 0;
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (!form.vehicle_id) {
+      setError('Debes seleccionar un vehículo.');
+      return;
+    }
+    if (!Number.isFinite(litersNum) || litersNum <= 0) {
+      setError('Los litros cargados deben ser mayores a 0.');
+      return;
+    }
+    if (!Number.isFinite(totalNum) || totalNum <= 0) {
+      setError('El monto total debe ser mayor a $0.');
+      return;
+    }
+    if (form.odometer !== '' && (!Number.isFinite(odometerNum) || odometerNum < 0)) {
+      setError('El odómetro no puede ser negativo.');
+      return;
+    }
+
+    onSubmit(form);
+  };
 
   return (
     <div style={{
@@ -51,6 +71,7 @@ export default function FuelModal({ vehicles = [], onClose, onSubmit }) {
             <span>⛽</span> Registrar Carga de Bencina
           </h3>
           <button
+            type="button"
             onClick={onClose}
             style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: '20px', cursor: 'pointer' }}
           >
@@ -59,6 +80,19 @@ export default function FuelModal({ vehicles = [], onClose, onSubmit }) {
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {error && (
+            <div style={{
+              background: 'rgba(239, 68, 68, 0.15)',
+              border: '1px solid #ef4444',
+              color: '#fca5a5',
+              padding: '8px 12px',
+              borderRadius: '6px',
+              fontSize: '13px'
+            }}>
+              {error}
+            </div>
+          )}
+
           <div>
             <label style={{ fontSize: '12px', color: '#94a3b8', display: 'block', marginBottom: '4px' }}>Vehículo *</label>
             <select
@@ -90,6 +124,7 @@ export default function FuelModal({ vehicles = [], onClose, onSubmit }) {
               <label style={{ fontSize: '12px', color: '#94a3b8', display: 'block', marginBottom: '4px' }}>Odómetro (Opcional)</label>
               <input
                 type="number"
+                min="0"
                 placeholder="Ej: 45200"
                 value={form.odometer}
                 onChange={(e) => setForm({ ...form, odometer: e.target.value })}
@@ -132,6 +167,7 @@ export default function FuelModal({ vehicles = [], onClose, onSubmit }) {
               <input
                 type="number"
                 step="0.01"
+                min="0.01"
                 placeholder="ej: 35.5"
                 value={form.liters}
                 onChange={(e) => setForm({ ...form, liters: e.target.value })}
@@ -143,6 +179,8 @@ export default function FuelModal({ vehicles = [], onClose, onSubmit }) {
               <label style={{ fontSize: '12px', color: '#94a3b8', display: 'block', marginBottom: '4px' }}>Monto Total ($) *</label>
               <input
                 type="number"
+                step="1"
+                min="1"
                 placeholder="ej: 45000"
                 value={form.total}
                 onChange={(e) => setForm({ ...form, total: e.target.value })}

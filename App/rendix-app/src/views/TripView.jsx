@@ -523,19 +523,19 @@ export default function TripView({ vehicles = [] }) {
             <h3>Desglose Financiero</h3>
 
             {!hasRouteData ? (
-              <div style={{
-                padding: '20px 14px',
-                textAlign: 'center',
-                color: '#94a3b8',
-                fontSize: '13px',
-                lineHeight: '1.5',
-                background: 'rgba(15, 23, 42, 0.5)',
-                borderRadius: '10px',
-                border: '1px dashed #334155'
-              }}>
-                📍 Marca el <strong>Origen</strong> y <strong>Destino</strong> en el mapa (o ingresa una distancia en km) para calcular el costo operativo y la tarifa sugerida.
-              </div>
-            ) : (
+  <div style={{
+    padding: '20px 14px',
+    textAlign: 'center',
+    color: 'var(--text-secondary)',
+    fontSize: '13px',
+    lineHeight: '1.5',
+    background: 'var(--bg-card-inner)',
+    borderRadius: '10px',
+    border: '1px dashed var(--border-color)'
+  }}>
+    📍 Marca el <strong>Origen</strong> y <strong>Destino</strong> en el mapa (o ingresa una distancia en km) para calcular el costo operativo y la tarifa sugerida.
+  </div>
+) : (
               <>
                 <div className="result-row">
                   <span>Combustible Requerido:</span>
