@@ -1,7 +1,9 @@
 import { supabase } from '../supabaseClient';
 
-const CACHE_KEY = 'rendix_cne_stations_cache_v7';
+const CACHE_KEY = 'rendix_cne_stations_cache_v8';
 const CACHE_TTL_MS = 30 * 60 * 1000;
+const MIN_REALISTIC_PRICE = 600;
+const MAX_REALISTIC_PRICE = 2500;
 
 function isWithinLastMonth(dateStr) {
   if (!dateStr) return false;
@@ -24,7 +26,9 @@ function normalizePriceNumber(val) {
   let num = typeof val === 'number' ? val : Number(String(val).trim().replace(',', '.'));
   if (!Number.isFinite(num) || num <= 0) return null;
   if (num >= 100000) num = num / 1000;
-  return Math.round(num);
+  const rounded = Math.round(num);
+  if (rounded < MIN_REALISTIC_PRICE || rounded > MAX_REALISTIC_PRICE) return null;
+  return rounded;
 }
 
 function mapStationForUI(st, index = 0) {

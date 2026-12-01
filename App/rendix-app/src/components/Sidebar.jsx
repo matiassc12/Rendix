@@ -1,277 +1,408 @@
 /*
   Nombre del archivo: Sidebar.jsx
-  Propósito: Barra de navegación lateral profesional con iconografía vectorial Lucide,
-  selector de tema, perfil activo y cierre de sesión.
+  Propósito: Barra lateral autocontenida de RendixApp.
+  Mantiene la estética nativa con posicionamiento fijo y segrega el menú
+  según el rol (Administrador de Flota B2B vs Conductor).
 */
 
 import React from 'react';
 import {
   LayoutDashboard,
+  Building2,
   Car,
-  FolderCheck,
-  Route,
+  FileText,
+  Calculator,
   Fuel,
   Receipt,
-  Zap,
+  MapPin,
   Bell,
   Sun,
   Moon,
-  User,
-  LogOut,
-  Gauge
+  LogOut
 } from 'lucide-react';
 
 export default function Sidebar({
   activeTab,
   setActiveTab,
-  alertCount,
-  theme,
+  alertCount = 0,
+  theme = 'dark',
   toggleTheme,
-  isOpen,
-  onCloseMobile,
+  isOpen = false,
+  onCloseMobile = () => {},
   userEmail = '',
-  onLogout
+  onLogout,
+  isCompanyAdmin = false
 }) {
-  const menuItems = [
-    { id: 'dashboard', label: 'Dashboard General', Icon: LayoutDashboard },
-    { id: 'vehicles', label: 'Mis Vehículos', Icon: Car },
-    { id: 'documents', label: 'Guantera Digital', Icon: FolderCheck },
-    { id: 'trip', label: 'Cotizador de Fletes', Icon: Route },
-    { id: 'fuel', label: 'Cargas de Bencina', Icon: Fuel },
-    { id: 'expenses', label: 'Gastos Operativos', Icon: Receipt },
-    { id: 'cne', label: 'Red CNE (Bencinas)', Icon: Zap },
-    { id: 'alerts', label: 'Alertas de Flota', Icon: Bell, badge: alertCount }
+  // Menú ejecutivamente limpio para Administrador de Flota (sin vistas duplicadas)
+  const adminNavItems = [
+    {
+      id: 'admin_fleet',
+      label: 'Mi Flota (Admin)',
+      subtitle: 'Unidades, costos y docs',
+      icon: Building2,
+      badge: alertCount > 0 ? alertCount : null
+    },
+    {
+      id: 'dashboard',
+      label: 'Panel Principal',
+      subtitle: 'Resumen y métricas TCO',
+      icon: LayoutDashboard
+    },
+    {
+      id: 'fuel',
+      label: 'Cargas Bencina',
+      subtitle: 'Historial de combustible',
+      icon: Fuel
+    },
+    {
+      id: 'expenses',
+      label: 'Gastos Operativos',
+      subtitle: 'Mantención, TAG y seguros',
+      icon: Receipt
+    },
+    {
+      id: 'cne',
+      label: 'Bencineras CNE',
+      subtitle: 'Precios en tiempo real',
+      icon: MapPin
+    }
   ];
+
+  // Menú completo para Conductor
+  const driverNavItems = [
+    {
+      id: 'dashboard',
+      label: 'Panel Principal',
+      subtitle: 'Resumen y métricas TCO',
+      icon: LayoutDashboard
+    },
+    {
+      id: 'vehicles',
+      label: 'Mis Vehículos',
+      subtitle: 'Gestión de unidades',
+      icon: Car
+    },
+    {
+      id: 'documents',
+      label: 'Billetera Digital',
+      subtitle: 'SOAP, PRT y Permiso',
+      icon: FileText
+    },
+    {
+      id: 'trip',
+      label: 'Cotizador Fletes',
+      subtitle: 'Tarifas y rentabilidad',
+      icon: Calculator
+    },
+    {
+      id: 'fuel',
+      label: 'Cargas Bencina',
+      subtitle: 'Consumo y eficiencia',
+      icon: Fuel
+    },
+    {
+      id: 'expenses',
+      label: 'Gastos Operativos',
+      subtitle: 'Mantención, TAG y seguros',
+      icon: Receipt
+    },
+    {
+      id: 'cne',
+      label: 'Bencineras CNE',
+      subtitle: 'Precios en tiempo real',
+      icon: MapPin
+    },
+    {
+      id: 'alerts',
+      label: 'Alertas y Mantención',
+      subtitle: 'Vencimientos y servicio',
+      icon: Bell,
+      badge: alertCount > 0 ? alertCount : null
+    }
+  ];
+
+  const navItems = isCompanyAdmin ? adminNavItems : driverNavItems;
+
+  const handleSelect = (id) => {
+    setActiveTab(id);
+    onCloseMobile();
+  };
 
   return (
     <>
-      <div
-        className={`sidebar-overlay ${isOpen ? 'open' : ''}`}
-        onClick={onCloseMobile}
-      />
-
-      <aside className={`sidebar-container ${isOpen ? 'open' : ''}`}>
-        {/* MARCA / LOGO */}
+      {isOpen && (
         <div
+          onClick={onCloseMobile}
           style={{
-            padding: '22px 18px',
-            borderBottom: '1px solid var(--border-color)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(2, 6, 23, 0.65)',
+            zIndex: 998
           }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        />
+      )}
+
+      <aside
+        className={`sidebar ${isOpen ? 'open' : ''}`}
+        style={{
+          width: '264px',
+          minWidth: '264px',
+          maxWidth: '264px',
+          height: '100vh',
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          background: 'var(--bg-card)',
+          borderRight: '1px solid var(--border-color)',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          padding: '20px 14px',
+          boxSizing: 'border-box',
+          overflowY: 'auto',
+          zIndex: 999
+        }}
+      >
+        {/* CABECERA + NAVEGACIÓN */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* LOGO */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              padding: '4px 8px 16px 8px',
+              borderBottom: '1px solid var(--border-color)'
+            }}
+          >
             <div
               style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '10px',
-                background: 'linear-gradient(135deg, #2563eb, #0ea5e9)',
+                width: '38px',
+                height: '38px',
+                borderRadius: '11px',
+                background: 'linear-gradient(135deg, #2563eb 0%, #38bdf8 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#ffffff',
+                flexShrink: 0,
                 boxShadow: '0 4px 12px rgba(37, 99, 235, 0.35)'
               }}
             >
-              <Gauge size={20} strokeWidth={2.4} />
+              <Car size={20} />
             </div>
             <div>
-              <h1
+              <div
                 style={{
-                  margin: 0,
-                  fontSize: '19px',
+                  fontSize: '18px',
                   fontWeight: '900',
                   color: 'var(--text-primary)',
-                  letterSpacing: '-0.5px',
                   lineHeight: 1.1
                 }}
               >
                 Rendix<span style={{ color: '#38bdf8' }}>App</span>
-              </h1>
-              <span
+              </div>
+              <div
                 style={{
-                  fontSize: '10px',
-                  color: 'var(--text-secondary)',
+                  fontSize: '11px',
                   fontWeight: '700',
-                  letterSpacing: '0.5px',
-                  textTransform: 'uppercase'
+                  color: '#38bdf8',
+                  marginTop: '3px'
                 }}
               >
-                Fleet & Cost Control
-              </span>
+                {isCompanyAdmin ? 'Gestión de Flota B2B' : 'Gestión Vehicular & TCO'}
+              </div>
             </div>
           </div>
 
-          <button
-            onClick={toggleTheme}
-            style={{
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '8px',
-              width: '34px',
-              height: '34px',
-              cursor: 'pointer',
-              color: 'var(--text-secondary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'all 0.2s'
-            }}
-            title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          >
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
+          {/* ITEMS DE MENÚ */}
+          <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelect(item.id)}
+                  style={{
+                    width: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    padding: '10px 12px',
+                    borderRadius: '12px',
+                    border: isActive
+                      ? '1px solid rgba(56, 189, 248, 0.45)'
+                      : '1px solid transparent',
+                    background: isActive
+                      ? 'linear-gradient(135deg, rgba(37, 99, 235, 0.18), rgba(56, 189, 248, 0.12))'
+                      : 'transparent',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                    <div
+                      style={{
+                        width: '32px',
+                        height: '32px',
+                        borderRadius: '9px',
+                        background: isActive ? '#2563eb' : 'var(--bg-card-inner)',
+                        color: isActive ? '#ffffff' : 'var(--text-secondary)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}
+                    >
+                      <Icon size={16} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontSize: '13px',
+                          fontWeight: isActive ? '800' : '700',
+                          color: 'var(--text-primary)',
+                          lineHeight: 1.2,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis'
+                        }}
+                      >
+                        {item.label}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '10.5px',
+                          color: 'var(--text-secondary)',
+                          marginTop: '2px',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis'
+                        }}
+                      >
+                        {item.subtitle}
+                      </div>
+                    </div>
+                  </div>
+
+                  {item.badge && (
+                    <span
+                      style={{
+                        background: '#ef4444',
+                        color: '#ffffff',
+                        fontSize: '10.5px',
+                        fontWeight: '800',
+                        padding: '2px 7px',
+                        borderRadius: '999px',
+                        flexShrink: 0
+                      }}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
         </div>
 
-        {/* MENÚ DE NAVEGACIÓN */}
-        <nav
-          style={{
-            flex: 1,
-            padding: '16px 12px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '4px',
-            overflowY: 'auto'
-          }}
-        >
-          {menuItems.map((item) => {
-            const isActive = activeTab === item.id;
-            const IconComponent = item.Icon;
-
-            return (
-              <button
-                key={item.id}
-                onClick={() => {
-                  setActiveTab(item.id);
-                  if (onCloseMobile) onCloseMobile();
-                }}
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '11px',
-                  padding: '11px 13px',
-                  borderRadius: '10px',
-                  border: isActive ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid transparent',
-                  background: isActive
-                    ? 'linear-gradient(135deg, #2563eb, #1d4ed8)'
-                    : 'transparent',
-                  color: isActive ? '#ffffff' : 'var(--text-secondary)',
-                  fontWeight: isActive ? '700' : '600',
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  boxShadow: isActive ? '0 4px 12px rgba(37, 99, 235, 0.28)' : 'none',
-                  transition: 'all 0.18s ease'
-                }}
-              >
-                <IconComponent
-                  size={17}
-                  strokeWidth={isActive ? 2.3 : 2}
-                  style={{ flexShrink: 0, opacity: isActive ? 1 : 0.85 }}
-                />
-                <span style={{ flex: 1 }}>{item.label}</span>
-                {item.badge > 0 && (
-                  <span
-                    style={{
-                      background: isActive ? '#ffffff' : '#ef4444',
-                      color: isActive ? '#1d4ed8' : '#ffffff',
-                      fontSize: '10px',
-                      fontWeight: '800',
-                      padding: '2px 7px',
-                      borderRadius: '999px'
-                    }}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* PERFIL Y CIERRE DE SESIÓN */}
+        {/* PIE DEL SIDEBAR: USUARIO + TEMA + SALIR */}
         <div
           style={{
-            padding: '14px',
             borderTop: '1px solid var(--border-color)',
+            paddingTop: '14px',
+            marginTop: '16px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '8px'
+            gap: '10px'
           }}
         >
-          {userEmail && (
+          <div
+            style={{
+              background: 'var(--bg-card-inner)',
+              border: '1px solid var(--border-color)',
+              borderRadius: '11px',
+              padding: '9px 11px'
+            }}
+          >
             <div
               style={{
-                background: 'var(--bg-card-inner)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '10px',
-                padding: '9px 11px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '9px'
+                fontSize: '10px',
+                fontWeight: '800',
+                color: isCompanyAdmin ? '#38bdf8' : 'var(--text-secondary)',
+                letterSpacing: '0.4px'
               }}
             >
-              <div
-                style={{
-                  width: '26px',
-                  height: '26px',
-                  borderRadius: '50%',
-                  background: 'rgba(56, 189, 248, 0.15)',
-                  color: '#38bdf8',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0
-                }}
-              >
-                <User size={14} />
-              </div>
-              <span
-                title={userEmail}
-                style={{
-                  fontSize: '11.5px',
-                  fontWeight: '600',
-                  color: 'var(--text-primary)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                {userEmail}
-              </span>
+              {isCompanyAdmin ? 'ADMINISTRADOR FLOTA' : 'SESIÓN ACTIVA'}
             </div>
-          )}
-
-          {onLogout && (
-            <button
-              type="button"
-              onClick={() => {
-                if (onCloseMobile) onCloseMobile();
-                onLogout();
-              }}
+            <div
               style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: '9px',
-                border: '1px solid rgba(239, 68, 68, 0.3)',
-                background: 'rgba(239, 68, 68, 0.08)',
-                color: '#ef4444',
                 fontSize: '12px',
                 fontWeight: '700',
-                cursor: 'pointer',
+                color: 'var(--text-primary)',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                marginTop: '2px'
+              }}
+              title={userEmail}
+            >
+              {userEmail}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              style={{
+                flex: 1,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '7px'
+                gap: '6px',
+                padding: '8px 10px',
+                borderRadius: '10px',
+                border: '1px solid var(--border-color)',
+                background: 'var(--bg-card-inner)',
+                color: 'var(--text-primary)',
+                fontSize: '12px',
+                fontWeight: '700',
+                cursor: 'pointer'
+              }}
+            >
+              {theme === 'dark' ? <Sun size={14} color="#f59e0b" /> : <Moon size={14} color="#2563eb" />}
+              <span>{theme === 'dark' ? 'Claro' : 'Oscuro'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onLogout}
+              style={{
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                padding: '8px 10px',
+                borderRadius: '10px',
+                border: '1px solid rgba(239, 68, 68, 0.35)',
+                background: 'rgba(239, 68, 68, 0.1)',
+                color: '#ef4444',
+                fontSize: '12px',
+                fontWeight: '700',
+                cursor: 'pointer'
               }}
             >
               <LogOut size={14} />
-              Cerrar Sesión
+              <span>Salir</span>
             </button>
-          )}
+          </div>
         </div>
       </aside>
     </>

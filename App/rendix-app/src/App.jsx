@@ -1,7 +1,7 @@
 /*
   Nombre del archivo: App.jsx
   Propósito: Componente principal de RendixApp con layout unificado, control de sesión,
-  cierre de sesión y sincronización con Supabase + CNE.
+  cierre de sesión, sincronización con Supabase + CNE y vista maestra de Administrador de Flota B2B.
 */
 
 import React, { useState, useEffect } from 'react';
@@ -19,6 +19,7 @@ import Sidebar from './components/Sidebar';
 import Toast from './components/Toast';
 
 import DashboardView from './views/DashboardView';
+import AdminFleetView from './views/AdminFleetView';
 import VehiclesView from './views/VehiclesView';
 import FuelView from './views/FuelView';
 import ExpensesView from './views/ExpensesView';
@@ -32,6 +33,8 @@ import FuelModal from './modals/FuelModal';
 import ExpenseModal from './modals/ExpenseModal';
 import ServiceModal from './modals/ServiceModal';
 import AnalyticsModal from './modals/AnalyticsModal';
+
+const ADMIN_ALLOWED_TABS = ['admin_fleet', 'dashboard', 'fuel', 'expenses', 'cne'];
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -51,6 +54,11 @@ export default function App() {
   const [cneStations, setCneStations] = useState([]);
 
   const [dashVehicleFilter, setDashVehicleFilter] = useState('all');
+
+  // Estados para Administrador de Flota Empresarial (B2B)
+  const [companyInfo, setCompanyInfo] = useState(null);
+  const [companyMembers, setCompanyMembers] = useState([]);
+  const [isCompanyAdmin, setIsCompanyAdmin] = useState(false);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -76,6 +84,7 @@ export default function App() {
 
   useEffect(() => {
     if (session) {
+      fetchCompanyAdminStatus(session.user.id);
       fetchUserVehicles();
       fetchFuelRecords();
       fetchExpenses();
@@ -84,6 +93,9 @@ export default function App() {
       setFuelRecords([]);
       setExpenses([]);
       setDashVehicleFilter('all');
+      setCompanyInfo(null);
+      setCompanyMembers([]);
+      setIsCompanyAdmin(false);
     }
   }, [session]);
 
@@ -98,6 +110,47 @@ export default function App() {
     }
   }, [session, activeTab, cneStations.length, isCneLoading]);
 
+  const handleSetActiveTab = (tabId) => {
+    if (isCompanyAdmin && !ADMIN_ALLOWED_TABS.includes(tabId)) {
+      setActiveTab('admin_fleet');
+      return;
+    }
+    setActiveTab(tabId);
+  };
+
+  const fetchCompanyAdminStatus = async (userId) => {
+    const { data: myMembership } = await supabase
+      .from('company_members')
+      .select('company_id, role')
+      .eq('user_id', userId)
+      .eq('role', 'admin')
+      .maybeSingle();
+
+    if (myMembership?.company_id) {
+      setIsCompanyAdmin(true);
+
+      const [{ data: compData }, { data: membersData }] = await Promise.all([
+        supabase
+          .from('companies')
+          .select('*')
+          .eq('id', myMembership.company_id)
+          .single(),
+        supabase
+          .from('company_members')
+          .select('*')
+          .eq('company_id', myMembership.company_id)
+      ]);
+
+      setCompanyInfo(compData || null);
+      setCompanyMembers(membersData || []);
+      setActiveTab('admin_fleet');
+    } else {
+      setIsCompanyAdmin(false);
+      setCompanyInfo(null);
+      setCompanyMembers([]);
+    }
+  };
+
   const fetchUserVehicles = async () => {
     const { data, error } = await supabase
       .from('user_vehicles')
@@ -107,6 +160,7 @@ export default function App() {
     if (!error && data) {
       const formatted = data.map(v => ({
         id: v.id,
+        user_id: v.user_id,
         name: v.custom_name,
         brand: v.brand || 'Sin marca',
         model: v.model || 'Sin modelo',
@@ -600,7 +654,7 @@ export default function App() {
 
       <Sidebar
         activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        setActiveTab={handleSetActiveTab}
         alertCount={getAlertCount()}
         theme={theme}
         toggleTheme={toggleTheme}
@@ -608,9 +662,19 @@ export default function App() {
         onCloseMobile={() => setMobileMenuOpen(false)}
         userEmail={session?.user?.email || ''}
         onLogout={handleLogout}
+        isCompanyAdmin={isCompanyAdmin}
       />
 
       <main className="main-content">
+        {activeTab === 'admin_fleet' && isCompanyAdmin && (
+          <AdminFleetView
+            companyInfo={companyInfo}
+            companyMembers={companyMembers}
+            vehicles={vehicles}
+            fuelRecords={fuelRecords}
+            expenses={expenses}
+          />
+        )}
         {activeTab === 'dashboard' && (
           <DashboardView
             vehicles={vehicles}
@@ -624,11 +688,11 @@ export default function App() {
             costPerKm={calculateCostPerKm()}
             dashVehicleFilter={dashVehicleFilter}
             setDashVehicleFilter={setDashVehicleFilter}
-            setActiveTab={setActiveTab}
+            setActiveTab={handleSetActiveTab}
             openAnalyticsModal={() => openModal('analytics')}
           />
         )}
-        {activeTab === 'vehicles' && (
+        {activeTab === 'vehicles' && !isCompanyAdmin && (
           <VehiclesView
             vehicles={vehicles}
             deleteVehicle={deleteVehicle}
@@ -636,14 +700,14 @@ export default function App() {
             onUpdateManualEfficiency={handleUpdateManualEfficiency}
           />
         )}
-        {activeTab === 'documents' && (
+        {activeTab === 'documents' && !isCompanyAdmin && (
           <DocumentsView
             vehicles={vehicles}
             onSaveDocuments={handleSaveDocuments}
             showToast={showToast}
           />
         )}
-        {activeTab === 'trip' && <TripView vehicles={vehicles} />}
+        {activeTab === 'trip' && !isCompanyAdmin && <TripView vehicles={vehicles} />}
         {activeTab === 'fuel' && (
           <FuelView
             fuelRecords={fuelRecords}
@@ -669,7 +733,7 @@ export default function App() {
             onReload={() => fetchCneStations(true)}
           />
         )}
-        {activeTab === 'alerts' && (
+        {activeTab === 'alerts' && !isCompanyAdmin && (
           <AlertsView
             vehicles={vehicles}
             openServiceModal={vehicle => openModal('service', vehicle)}
@@ -677,7 +741,7 @@ export default function App() {
         )}
       </main>
 
-      {modalState.type === 'vehicle' && (
+      {modalState.type === 'vehicle' && !isCompanyAdmin && (
         <VehicleModal
           editingVehicle={modalState.data}
           onClose={closeModal}
@@ -698,7 +762,7 @@ export default function App() {
           onSubmit={handleExpenseSubmit}
         />
       )}
-      {modalState.type === 'service' && (
+      {modalState.type === 'service' && !isCompanyAdmin && (
         <ServiceModal
           vehicle={modalState.data}
           onClose={closeModal}

@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
+const MIN_REALISTIC_PRICE = 600;
+const MAX_REALISTIC_PRICE = 2500;
+
 const COMMUNE_COORDS = {
   providencia: [-33.432, -70.612],
   santiago: [-33.448, -70.650],
@@ -55,6 +58,7 @@ function getStationPrice(station, fuelKey) {
       raw = 0;
   }
   if (raw >= 100000) raw = Math.round(raw / 1000);
+  if (raw < MIN_REALISTIC_PRICE || raw > MAX_REALISTIC_PRICE) return 0;
   return raw;
 }
 
