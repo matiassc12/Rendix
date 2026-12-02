@@ -15,7 +15,7 @@ export default function FuelModal({ vehicles = [], onClose, onSubmit }) {
   const litersNum = Number(form.liters || 0);
   const totalNum = Number(form.total || 0);
   const odometerNum = Number(form.odometer || 0);
-  const estimatedPricePerLiter = (litersNum > 0 && totalNum > 0) ? Math.round(totalNum / litersNum) : 0;
+  const estimatedPricePerLiter = litersNum > 0 && totalNum > 0 ? Math.round(totalNum / litersNum) : 0;
 
   const handleSubmit = (e) => {
     e.preventDefault();

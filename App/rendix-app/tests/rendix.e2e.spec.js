@@ -170,9 +170,12 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
       }
     }
 
-    await page.getByRole('button', { name: /Mapa/i }).click();
-    await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 10000 });
+await page.getByRole('button', { name: /Mapa/i }).click();
+    const leafletMap = page.locator('.leaflet-container');
+    await expect(leafletMap).toBeVisible({ timeout: 10000 });
     await page.getByRole('button', { name: /📋\s*Lista$/i }).click();
+    await expect(leafletMap).toBeHidden({ timeout: 5000 });
+    await page.waitForTimeout(250);
 
     await sidebar.getByRole('button', { name: /Claro/i }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -208,7 +211,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
 
     assertNoMathErrors(await page.locator('main.main-content').innerText());
 
-    // 2.1 Crear vehículo de prueba
     await sidebar.getByText('Mis Vehículos').click();
     const newVehicleBtn = page
       .getByRole('button', { name: /Nuevo Vehículo|Agregar Vehículo|\+ Vehículo/i })
@@ -235,7 +237,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     await modal.locator('button[type="submit"]').click();
     await expect(page.getByText(TEST_VEHICLE_NAME).first()).toBeVisible({ timeout: 10000 });
 
-    // 2.2 Registrar y borrar carga de bencina
     await sidebar.getByText('Cargas Bencina').click();
     await page
       .getByRole('button', { name: /Registrar Nueva Carga|Registrar Carga|Nueva Carga|\+ Carga/i })
@@ -260,7 +261,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     await expect(page.getByRole('row', { name: /26\.000/ })).toBeVisible({ timeout: 10000 });
     await deleteMatchingItem(page, 'tr', new RegExp(`${TEST_VEHICLE_NAME}|26\\.000`, 'i'));
 
-    // 2.3 Registrar y borrar gasto operativo
     await sidebar.getByText('Gastos Operativos').click();
     await page.getByRole('button', { name: /Registrar|Nuevo Gasto|\+ Gasto/i }).first().click();
 
@@ -277,16 +277,13 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     await expect(page.getByText(/14\.500/).first()).toBeVisible({ timeout: 10000 });
     await deleteMatchingItem(page, 'tr', new RegExp(`${TEST_VEHICLE_NAME}|14\\.500`, 'i'));
 
-    // 2.4 Borrar vehículo de prueba
     await sidebar.getByText('Mis Vehículos').click();
     await deleteMatchingItem(page, 'div', new RegExp(TEST_VEHICLE_NAME, 'i'));
 
-    // 2.5 Billetera Digital: verificar estructura documental
     await sidebar.getByText('Billetera Digital').click();
     const walletText = await page.locator('main.main-content').innerText();
     assertNoMathErrors(walletText);
 
-    // 2.6 Cotizador de Fletes: probar interacción con campos numéricos si existen
     await sidebar.getByText('Cotizador Fletes').click();
     const quoteMain = page.locator('main.main-content');
     const numberInputs = quoteMain.locator('input[type="number"]');
@@ -295,11 +292,9 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     }
     assertNoMathErrors(await quoteMain.innerText());
 
-    // 2.7 Alertas y Mantención
     await sidebar.getByText('Alertas y Mantención').click();
     assertNoMathErrors(await page.locator('main.main-content').innerText());
 
-    // 2.8 Responsividad móvil (390x844)
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileTopbar = page.locator('.mobile-topbar');
     await expect(mobileTopbar).toBeVisible();
@@ -346,7 +341,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     const sidebar = page.locator('aside.sidebar');
     await expect(sidebar.getByText('Panel Principal')).toBeVisible({ timeout: 12000 });
 
-    // 4.1 Vehículo: intentar guardar vacío y luego cancelar
     await sidebar.getByText('Mis Vehículos').click();
     await page
       .getByRole('button', { name: /Nuevo Vehículo|Agregar Vehículo|\+ Vehículo/i })
@@ -361,7 +355,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     await page.getByRole('button', { name: /Cancelar/i }).first().click();
     await expect(vehicleForm).toBeHidden();
 
-    // Reabrir y probar cierre con ✕ tras escribir datos temporales
     await page
       .getByRole('button', { name: /Nuevo Vehículo|Agregar Vehículo|\+ Vehículo/i })
       .first()
@@ -372,7 +365,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     await expect(reopenedVehicleForm).toBeHidden();
     await expect(page.getByText('Temporal Sin Guardar')).toHaveCount(0);
 
-    // 4.2 Carga de bencina: bloquear 0 litros, litros negativos o monto 0
     await sidebar.getByText('Cargas Bencina').click();
     const initialRowCount = await page.locator('table tbody tr').count();
 
@@ -400,12 +392,10 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
       await expect(fuelHeading).toBeVisible();
     }
 
-    // Cerrar modal con ✕ y comprobar que no se insertaron filas nuevas
     await page.getByRole('button', { name: /✕/i }).first().click();
     await expect(fuelHeading).toBeHidden();
     expect(await page.locator('table tbody tr').count()).toBe(initialRowCount);
 
-    // Verificar que el sidebar sigue libre de overlays tras cerrar modales
     await sidebar.getByText('Panel Principal').click();
     await expect(page.locator('main.main-content')).toBeVisible();
 
@@ -427,7 +417,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     const sidebar = page.locator('aside.sidebar');
     await expect(sidebar.getByText('Panel Principal')).toBeVisible({ timeout: 12000 });
 
-    // 5.1 Cotizador de Fletes: ingresar valores concretos y verificar cambio numérico coherente
     await sidebar.getByText('Cotizador Fletes').click();
     const quoteMain = page.locator('main.main-content');
     await expect(quoteMain).toBeVisible();
@@ -438,8 +427,8 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     const quoteInputs = quoteMain.locator('input[type="number"]');
     const inputCount = await quoteInputs.count();
     if (inputCount >= 2) {
-      await quoteInputs.nth(0).fill('120');   // Distancia km de prueba
-      await quoteInputs.nth(1).fill('15');    // Rendimiento km/L
+      await quoteInputs.nth(0).fill('120');
+      await quoteInputs.nth(1).fill('15');
     } else if (inputCount === 1) {
       await quoteInputs.nth(0).fill('120');
     }
@@ -450,7 +439,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     expect(afterQuoteText).not.toBe(beforeQuoteText);
     expect(afterQuoteText).toMatch(/\$[1-9]\d{0,2}(\.\d{3})*/);
 
-    // 5.2 Consumo y TCO: registrar carga de bencina, verificar incremento y borrar para volver al estado previo
     await sidebar.getByText('Cargas Bencina').click();
     const fuelMain = page.locator('main.main-content');
     const initialFuelText = await fuelMain.innerText();
@@ -475,11 +463,9 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     await expect(fuelModalHeading).toBeHidden({ timeout: 10000 });
     await expect(page.getByRole('row', { name: /19\.500/ })).toBeVisible({ timeout: 10000 });
 
-    // Eliminar carga recién creada y confirmar que desaparece de la tabla
     await deleteMatchingItem(page, 'tr', /19\.500/);
     await expect(page.getByRole('row', { name: /19\.500/ })).toHaveCount(0, { timeout: 10000 });
 
-    // Revisar Panel Principal sin NaN ni Infinity tras mutación y borrado
     await sidebar.getByText('Panel Principal').click();
     assertNoMathErrors(await page.locator('main.main-content').innerText());
 
@@ -501,7 +487,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     const sidebar = page.locator('aside.sidebar');
     await expect(sidebar.getByText('Panel Principal')).toBeVisible({ timeout: 12000 });
 
-    // 6.1 Crear vehículo temporal para validar documentación y posterior borrado limpio
     await sidebar.getByText('Mis Vehículos').click();
     await page
       .getByRole('button', { name: /Nuevo Vehículo|Agregar Vehículo|\+ Vehículo/i })
@@ -528,7 +513,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     await modal.locator('button[type="submit"]').click();
     await expect(page.getByText(TEST_VEHICLE_NAME).first()).toBeVisible({ timeout: 10000 });
 
-    // 6.2 Inspeccionar Billetera Digital y documentos esperados
     await sidebar.getByText('Billetera Digital').click();
     const walletMain = page.locator('main.main-content');
     await expect(walletMain).toBeVisible();
@@ -542,7 +526,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
       }
     }
 
-    // 6.3 Borrar vehículo de prueba y verificar que no quede rastro de Auto Test E2E ni E2E999
     await sidebar.getByText('Mis Vehículos').click();
     await deleteMatchingItem(page, 'div', new RegExp(TEST_VEHICLE_NAME, 'i'));
     await expect(page.getByText(TEST_VEHICLE_NAME)).toHaveCount(0, { timeout: 10000 });
@@ -565,7 +548,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     const sidebar = page.locator('aside.sidebar');
     await expect(sidebar.getByText('Panel Principal')).toBeVisible({ timeout: 12000 });
 
-    // 7.1 Simular error 500 en endpoint externo de CNE y comprobar que la app no quede en blanco
     await page.route('**/*cne*', async (route) => {
       await route.fulfill({
         status: 500,
@@ -581,7 +563,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
 
     await page.unroute('**/*cne*');
 
-    // 7.2 Cerrar sesión y verificar que recargar o volver atrás no reabra la vista privada
     await logout(page);
     await expect(page.getByRole('heading', { name: /Rendix Cloud/i })).toBeVisible();
 
@@ -604,19 +585,14 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     await sidebar.getByText('Cotizador Fletes').click();
     await expect(page.getByRole('heading', { name: /Cotizador de Viajes y Servicios de Flete/i })).toBeVisible();
 
-    // 8.1 Verificar que el contenedor del mapa tenga altura real (> 300px) y no haya colapsado
     const mapBox = page.locator('.leaflet-map-box');
     await expect(mapBox).toBeVisible();
     const boxSize = await mapBox.boundingBox();
     expect(boxSize?.height ?? 0).toBeGreaterThan(300);
 
-    // 8.2 Estado inicial sin distancia: debe mostrar el mensaje guía
     const resultsCard = page.locator('.trip-results-card');
     await expect(resultsCard.getByText(/Marca el Origen y Destino en el mapa/i)).toBeVisible();
 
-    // 8.3 Ingresar parámetros controlados para validar las fórmulas exactas de TripView:
-    // 100 km / 10 km/L = 10.0 Litros | $1.300/L => $13.000 combustible
-    // $50/km => $5.000 mantención | $2.000 peajes => $20.000 costo operativo | +30% => $26.000 tarifa
     const distanceInput = page.locator('.trip-input-highlight');
     const paramInputs = page.locator('.trip-form-section input[type="number"]');
 
@@ -635,12 +611,10 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     await expect(resultsCard.locator('.suggested-amount')).toHaveText('$26.000');
     assertNoMathErrors(await resultsCard.innerText());
 
-    // 8.4 Probar botón "Reiniciar Puntos": limpia distancia y vuelve al estado vacío
     await page.getByRole('button', { name: /Reiniciar Puntos/i }).click();
     await expect(distanceInput).toHaveValue('');
     await expect(resultsCard.getByText(/Marca el Origen y Destino en el mapa/i)).toBeVisible();
 
-    // 8.5 Verificar que los inputs respetan el cambio entre modo Claro y Oscuro
     await sidebar.getByRole('button', { name: /Claro/i }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     const lightBg = await distanceInput.evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -669,7 +643,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
     const sidebar = page.locator('aside.sidebar');
     await expect(sidebar.getByText('Panel Principal')).toBeVisible({ timeout: 12000 });
 
-    // 9.1 Exportación de PDF desde Cotizador de Fletes (si existe botón de descarga/PDF)
     await sidebar.getByText('Cotizador Fletes').click();
     const quoteMain = page.locator('main.main-content');
     const quoteInputs = quoteMain.locator('input[type="number"]');
@@ -689,7 +662,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
       }
     }
 
-    // 9.2 Subida y eliminación de documento en Billetera Digital (Supabase Storage)
     await sidebar.getByText('Billetera Digital').click();
     const fileInput = page.locator('input[type="file"]').first();
     if ((await fileInput.count()) > 0) {
@@ -701,11 +673,9 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
       await page.waitForTimeout(1500);
       assertNoMathErrors(await page.locator('main.main-content').innerText());
 
-      // Limpiar documento subido si aparece botón de eliminar
       await deleteMatchingItem(page, 'div, tr', /respaldo-e2e\.pdf/i);
     }
 
-    // 9.3 Alertas y Mantención: abrir modal de servicio/mantención y validar formulario
     await sidebar.getByText('Alertas y Mantención').click();
     const serviceBtn = page
       .getByRole('button', { name: /Nueva Mantención|Registrar Mantención|Agendar|Nuevo Servicio|\+ Mantención/i })
@@ -720,7 +690,6 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
       }
     }
 
-    // 9.4 Vista Guía de uso (si está visible en el sidebar)
     const guiaNav = sidebar.getByText(/Guía/i).first();
     if (await guiaNav.isVisible().catch(() => false)) {
       await guiaNav.click();
@@ -729,6 +698,77 @@ test.describe('RendixApp — Suite E2E Máxima', () => {
       assertNoMathErrors(guiaText);
     }
 
+    await logout(page);
+
+    expect(serverErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('10. Rendix AI (Conductor): apertura, consulta autolimpiable y limpieza de sesión', async ({ page }) => {
+    const { pageErrors, serverErrors } = attachRuntimeMonitors(page);
+
+    await login(page, DRIVER_USER);
+    await expect(page.locator('aside.sidebar').getByText('Panel Principal')).toBeVisible({ timeout: 12000 });
+
+    const aiFab = page.getByRole('button', { name: /Rendix AI/i });
+    await expect(aiFab).toBeVisible({ timeout: 10000 });
+    await aiFab.click();
+
+    await expect(page.getByText('Rendix AI — Copiloto de Flota')).toBeVisible();
+
+    const testPrompt = 'Test E2E estado legal resumido';
+    const chatInput = page.getByPlaceholder(/Pregunta sobre TCO, rendimiento km\/L/i);
+    await chatInput.fill(testPrompt);
+    await page.getByRole('button', { name: /^Enviar$/i }).click();
+
+    await expect(page.getByText(testPrompt).first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/Analizando flota, costos y documentación/i)).toBeHidden({ timeout: 25000 });
+
+    // Eliminar la sesión de prueba creada para mantener limpio el historial
+    const sessionRow = page.locator('aside div', { hasText: /Test E2E estado legal resumido/i }).first();
+    if (await sessionRow.isVisible({ timeout: 3000 }).catch(() => false)) {
+      const delSessionBtn = sessionRow.locator('button[title="Eliminar"]');
+      if (await delSessionBtn.isVisible().catch(() => false)) {
+        await delSessionBtn.click();
+        await page.waitForTimeout(500);
+      }
+    }
+
+    await page.getByRole('button', { name: '✕' }).click();
+    await logout(page);
+
+    expect(serverErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('11. Rendix AI (Administrador B2B): historial de flota y modo solo lectura en chats ajenos', async ({ page }) => {
+    const { pageErrors, serverErrors } = attachRuntimeMonitors(page);
+
+    await login(page, ADMIN_USER);
+    await expect(page.getByText('Flota & Arriendos Santiago SpA')).toBeVisible({ timeout: 12000 });
+
+    const aiFab = page.getByRole('button', { name: /Rendix AI/i });
+    await expect(aiFab).toBeVisible({ timeout: 10000 });
+    await aiFab.click();
+
+    await expect(page.getByText('Rendix AI — Copiloto de Flota')).toBeVisible();
+    await expect(page.getByText('Historial de consultas')).toBeVisible();
+
+    // Si existe alguna sesión de conductor (etiquetada con 👤 y sin ser "Tú (Admin)")
+    const driverSession = page
+      .locator('aside div')
+      .filter({ hasText: '👤' })
+      .filter({ hasNotText: 'Tú (Admin)' })
+      .first();
+
+    if (await driverSession.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await driverSession.click();
+      await expect(page.getByText(/solo lectura/i)).toBeVisible({ timeout: 5000 });
+      await expect(page.getByRole('button', { name: /\+ Mi nueva consulta/i })).toBeVisible();
+      await expect(page.getByPlaceholder(/Pregunta sobre TCO, rendimiento km\/L/i)).toHaveCount(0);
+    }
+
+    await page.getByRole('button', { name: '✕' }).click();
     await logout(page);
 
     expect(serverErrors).toEqual([]);

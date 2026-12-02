@@ -4,7 +4,7 @@
   cierre de sesión, sincronización con Supabase + CNE y vista maestra de Administrador de Flota B2B.
 */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import './App.css';
 import { supabase } from './supabaseClient';
 import { fetchRealCnePrices } from './services/cneService';
@@ -17,6 +17,7 @@ import { getTodayLocalISO, getDaysUntilExpiration } from './utils/dateHelper';
 import Auth from './components/Auth';
 import Sidebar from './components/Sidebar';
 import Toast from './components/Toast';
+import AiChatDrawer from './components/AiChatDrawer';
 
 import DashboardView from './views/DashboardView';
 import AdminFleetView from './views/AdminFleetView';
@@ -604,6 +605,63 @@ export default function App() {
     return Math.round(grandTotalCost / estimatedKm).toLocaleString('es-CL');
   };
 
+  const contextSummary = useMemo(() => {
+    const vehicleSummaries = vehicles.map(v => {
+      const vFuel = fuelRecords
+        .filter(f => (f.vehicle_id || f.vehicleId) === v.id)
+        .reduce((sum, f) => sum + Number(f.total || 0), 0);
+      const vExp = expenses
+        .filter(e => (e.vehicle_id || e.vehicleId) === v.id)
+        .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+
+      return {
+        name: v.name,
+        plate: v.plate,
+        currentKm: v.currentKm,
+        efficiencyKmL: getManualEfficiency(v) || null,
+        fuelSpendCLP: vFuel,
+        otherExpensesCLP: vExp,
+        expirations: {
+          soap: v.soap_expiration || null,
+          permisoCirculacion: v.permiso_circulacion_expiration || null,
+          revisionTecnica: v.revision_tecnica_expiration || null,
+          seguroPrivado: v.seguro_privado_expiration || null,
+          licenciaConducir: v.licencia_conducir_expiration || null
+        }
+      };
+    });
+
+    return {
+      role: isCompanyAdmin ? 'admin_b2b' : 'driver',
+      companyName: isCompanyAdmin ? companyInfo?.name || null : null,
+      vehicleCount: vehicles.length,
+      totalFuelRecords: fuelRecords.length,
+      totalExpensesRecords: expenses.length,
+      totalFuelCostCLP: totalFuelCost,
+      totalOtherExpensesCLP: totalExpenses,
+      averageEfficiencyKmL: avgKm,
+      costPerKmCLP: calculateCostPerKm(),
+      alertCount: getAlertCount(),
+      vehicles: vehicleSummaries
+    };
+  }, [
+    vehicles,
+    fuelRecords,
+    expenses,
+    isCompanyAdmin,
+    companyInfo,
+    totalFuelCost,
+    totalExpenses,
+    avgKm
+  ]);
+
+  const activeVehicleForAi = useMemo(() => {
+    if (dashVehicleFilter !== 'all') {
+      return vehicles.find(v => v.id === dashVehicleFilter) || null;
+    }
+    return vehicles[0] || null;
+  }, [dashVehicleFilter, vehicles]);
+
   if (!authReady) {
     return null;
   }
@@ -740,6 +798,12 @@ export default function App() {
           />
         )}
       </main>
+
+      <AiChatDrawer
+        user={session.user}
+        selectedVehicle={activeVehicleForAi}
+        contextSummary={contextSummary}
+      />
 
       {modalState.type === 'vehicle' && !isCompanyAdmin && (
         <VehicleModal
